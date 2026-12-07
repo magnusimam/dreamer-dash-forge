@@ -14,6 +14,7 @@ import TransactionList from "@/components/TransactionList";
 import { useTransactions, useTodayCheckin, usePerformCheckin, useStateRankings, useBuyStreakInsurance, useFreezeStreak, getFreezeCost, useTodaysBirthdays, isUserOnline, useFeaturedDreamer, getDreamerLevel, useCommunityStats, useTransferDR, useRestoreStreak, getStreakRestoreCost } from "@/hooks/useSupabase";
 import UserProfileModal from "@/components/UserProfileModal";
 import DreamPairCard from "@/components/DreamPairCard";
+import PairAgainSection from "@/components/PairAgainSection";
 import AccountRescueBanner from "@/components/AccountRescueBanner";
 import { useTelegram } from "@/contexts/TelegramContext";
 import { useUser } from "@/contexts/UserContext";
@@ -436,6 +437,7 @@ export default function Home({ onTabChange }: HomeProps) {
 
       {/* Dream Pair Card */}
       <DreamPairCard onViewProfile={setViewProfileUserId} />
+      <PairAgainSection />
 
       {/* Streak Freeze */}
       {streak >= 2 && !alreadyCheckedIn && !(dbUser?.streak_protected_until && new Date(dbUser.streak_protected_until) >= new Date()) && (

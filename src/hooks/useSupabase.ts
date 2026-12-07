@@ -717,6 +717,8 @@ export function useMyPair() {
         .select("*")
         .or(`user1_id.eq.${dbUser.id},user2_id.eq.${dbUser.id}`)
         .eq("status", "active")
+        // Skip next week's pair (from an extension or Pair Again) until it starts
+        .lte("week_start", new Date().toISOString().split("T")[0])
         .order("week_start", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -857,6 +859,63 @@ export function useDenyPairExtension() {
       return data;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["my_pair"] }); },
+  });
+}
+
+export interface PairAgainPartner {
+  id: string;
+  first_name: string;
+  last_name: string | null;
+  username: string | null;
+  photo_url: string | null;
+  telegram_id: number | null;
+  last_week: string;
+  weeks_together: number;
+  picked_me: boolean;
+}
+
+export function usePairAgainOptions() {
+  const { dbUser } = useUser();
+  return useQuery({
+    queryKey: ["pair_again", dbUser?.id],
+    queryFn: async () => {
+      if (!dbUser) return null;
+      const { data, error } = await supabase.rpc("get_pair_again_options", { p_init_data: getInitData() });
+      if (error) throw error;
+      return data as { success: boolean; my_pick: string | null; is_grace_day: boolean; partners: PairAgainPartner[] };
+    },
+    enabled: !!dbUser,
+  });
+}
+
+export function useSetPairAgainPick() {
+  const { refreshUser } = useUser();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (partnerId: string) => {
+      const { data, error } = await supabase.rpc("set_pair_again_pick", { p_init_data: getInitData(), p_partner_id: partnerId });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      refreshUser();
+      queryClient.invalidateQueries({ queryKey: ["pair_again"] });
+      queryClient.invalidateQueries({ queryKey: ["my_pair"] });
+      queryClient.invalidateQueries({ queryKey: ["pair_queue"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+    },
+  });
+}
+
+export function useClearPairAgainPick() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc("clear_pair_again_pick", { p_init_data: getInitData() });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["pair_again"] }); },
   });
 }
 
